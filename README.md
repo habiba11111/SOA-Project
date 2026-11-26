@@ -1,1 +1,164 @@
-# SOA-Project
+# MediBook — Clinic Appointment System
+
+A Service-Oriented Architecture (SOA) project for managing clinic appointments, doctors, patients, schedules, and billing.
+
+## Project Overview
+
+MediBook is a clinic appointment system built using Java JSP/Servlets, Python Flask microservices, and MySQL.
+
+The system is divided into independent services, each responsible for a specific business function.
+
+## Technologies Used
+
+- **Backend:** Python Flask
+- **Web Application:** Java JSP / Servlets
+- **Database:** MySQL
+- **API Testing:** Postman
+- **Version Control:** Git & GitHub
+
+## System Architecture
+
+The system consists of five Flask microservices connected to a shared MySQL database, along with a Java web application.
+
+| Component | Port |
+|---|---:|
+| Appointment Service | 5001 |
+| Doctor & Schedule Service | 5002 |
+| Billing Service | 5003 |
+| Patient Service | 5004 |
+| Notification Service | 5005 |
+| Java Web Application | 8080 |
+| MySQL Database | 3306 |
+
+## Repository Structure
+
+```text
+SOA-Project/
+│
+├── database/
+│   ├── schema.sql
+│   └── sample_data.sql
+│
+├── services/
+│   ├── appointment/
+│   ├── doctor/
+│   │   ├── app.py
+│   │   ├── config.py
+│   │   └── requirements.txt
+│   ├── billing/
+│   ├── patient/
+│   └── notification/
+│
+├── webapp/
+│
+├── postman/
+│
+├── .gitignore
+└── README.md
+```
+
+## Database Setup
+
+1. Install and start MySQL Server.
+2. Open MySQL Workbench.
+3. Execute `database/schema.sql` to create the database and tables.
+4. Execute `database/sample_data.sql` to insert the sample data.
+
+The database is named:
+
+```sql
+clinic_system
+```
+
+### Environment Variables
+
+Create a `.env` file in the project root directory.
+
+Add the following configuration:
+
+```env
+DB_HOST=localhost
+DB_USER=clinic_user
+DB_PASSWORD=your_password
+DB_NAME=clinic_system
+DB_PORT=3306
+```
+
+**Important:** Never commit or push the `.env` file to GitHub.
+
+## Running the Microservices
+
+### Python Environment
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Install the required packages for each service using its `requirements.txt`.
+
+### Doctor & Schedule Service
+
+Run the following command from the project root:
+
+```bash
+python -m services.doctor.app
+```
+
+The service runs on:
+
+```text
+http://localhost:5002
+```
+
+### Available Doctor & Schedule Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/doctors` | Get all doctors |
+| GET | `/api/doctors?specialty=ENT` | Filter doctors by specialty |
+| GET | `/api/doctors/{doctor_id}` | Get a doctor by ID |
+| GET | `/api/doctors/{doctor_id}/slots` | Get available slots |
+| GET | `/api/doctors/{doctor_id}/slots?date=YYYY-MM-DD` | Filter slots by date |
+| GET | `/api/slots/{slot_id}` | Get a slot by ID |
+| PUT | `/api/slots/{slot_id}/reserve` | Reserve an available slot |
+| PUT | `/api/slots/{slot_id}/release` | Release a booked slot |
+| GET | `/health` | Check service health |
+
+## API Testing
+
+Postman is used to test the microservices endpoints.
+
+The Postman collection is stored in the `postman/` directory.
+
+Tests should cover:
+- Successful requests.
+- Invalid or missing IDs.
+- Error responses.
+- Slot reservation and release.
+- Service health checks.
+
+## Team Members & Responsibilities
+
+| Member | Name | Student ID | Responsibility |
+|---|---|---|---|
+| Member 1 | Menna Allah Mohy | [20230571] | Database + Doctor & Schedule Service |
+| Member 2 | [Name] | [ID] | [Responsibility] |
+| Member 3 | [Name] | [ID] | [Responsibility] |
+| Member 4 | [Name] | [ID] | [Responsibility] |
+| Member 5 | [Name] | [ID] | [Responsibility] |
+
+## Team Configuration
+
+- Team: MediBook-T
+
+## Notes
+
+- Each microservice runs independently on its assigned port.
+- Database credentials must be configured locally using environment variables.
+- Use parameterized SQL queries when accessing the database.
+- Do not commit `.env`, `.venv`, or other local configuration files.
+The project is maintained in a shared GitHub repository.
+
+Each team member is responsible for committing and pushing their assigned work.
