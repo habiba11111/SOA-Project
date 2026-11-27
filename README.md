@@ -146,7 +146,7 @@ Tests should cover:
 | Member 1 | Menna Allah Mohy | [20230571] | Database + Doctor & Schedule Service |
 | Member 2 | [Name] | [ID] | [Responsibility] |
 | Member 3 | [Name] | [ID] | [Responsibility] |
-| Member 4 | [Name] | [ID] | [Responsibility] |
+| Member 4 | Salma Yasser Saied | [20230172] | Appointment Service (5001) |
 | Member 5 | [Name] | [ID] | [Responsibility] |
 
 ## Team Configuration

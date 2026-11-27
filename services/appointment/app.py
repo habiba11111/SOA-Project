@@ -1,18 +1,11 @@
-"""MediBook - Appointment Service (port 5001).
-
-Phase 1 scope: the Flask skeleton, GET /health and the one standard JSON
-error format (ground rules 3 and 5).
-The booking flows (book / cancel / complete) arrive in phases 2 and 3.
-
-Run from the project root:  python -m services.appointment.app
-"""
+"""MediBook - Appointment Service (port 5001)."""
 
 import os
 
 import requests
 from flask import Flask, jsonify
 
-# Downstream URLs are imported from config for phases 2/3 (ground rule 6)
+# Downstream URLs are imported from config 
 from services.appointment.config import (
     BILLING_SERVICE_URL,
     DOCTOR_SERVICE_URL,
@@ -28,10 +21,9 @@ from services.appointment.config import (
 app = Flask(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Standard error body (ground rule 3), used by every error below:
+
+# Standard error body
 #   {"error": {"code": "SLOT_NOT_AVAILABLE", "message": "Slot 12 is already booked"}}
-# ---------------------------------------------------------------------------
 class ApiError(Exception):
     """Raise inside a route to answer with a JSON error and the right status."""
 
@@ -84,10 +76,10 @@ def handle_internal_error(error):
     return error_response(500, "INTERNAL_ERROR", "An unexpected error occurred")
 
 
-# ---------------------------------------------------------------------------
-# Calls between services (ground rule 5): timeout=3, and a clean 503 when the
+
+# Calls between services : timeout=3, and a clean 503 when the
 # other service is down instead of crashing or returning HTML.
-# ---------------------------------------------------------------------------
+
 def call_service(method, url, **kwargs):
     try:
         return requests.request(method, url, timeout=REQUEST_TIMEOUT, **kwargs)
@@ -99,9 +91,8 @@ def call_service(method, url, **kwargs):
         )
 
 
-# ---------------------------------------------------------------------------
-# Health check (required on all five services)
-# ---------------------------------------------------------------------------
+# Health check
+
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"service": SERVICE_NAME, "status": "UP"}), 200
