@@ -129,6 +129,20 @@ http://localhost:5002
 | PUT | `/api/slots/{slot_id}/release` | Release a booked slot |
 | GET | `/health` | Check service health |
 
+### Available Appointment Endpoints
+
+Phase 1 (the booking endpoints arrive in Phase 2 and Phase 3).
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check service health |
+
+All error responses follow the standard format:
+
+```json
+{"error": {"code": "NOT_FOUND", "message": "Resource not found"}}
+```
+
 ## API Testing
 
 Postman is used to test the microservices endpoints.
