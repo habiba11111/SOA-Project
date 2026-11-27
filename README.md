@@ -41,6 +41,9 @@ SOA-Project/
 │
 ├── services/
 │   ├── appointment/
+│   │   ├── app.py
+│   │   ├── config.py
+│   │   └── requirements.txt
 │   ├── doctor/
 │   │   ├── app.py
 │   │   ├── config.py
