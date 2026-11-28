@@ -49,6 +49,9 @@ SOA-Project/
 │   │   ├── config.py
 │   │   └── requirements.txt
 │   ├── billing/
+│   │   ├── app.py
+│   │   ├── config.py
+│   │   └── requirements.txt
 │   ├── patient/
 │   └── notification/
 │
@@ -137,6 +140,31 @@ Phase 1 (the booking endpoints arrive in Phase 2 and Phase 3).
 |---|---|---|
 | GET | `/health` | Check service health |
 
+### Billing Service
+
+Run the following command from the project root:
+
+```bash
+python -m services.billing.app
+```
+
+The service runs on:
+
+```text
+http://localhost:5003
+```
+
+### Available Billing Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/billing/plans/{plan_code}` | Get an insurance plan (`BASIC`, `GOLD`, `STAFF`) |
+| POST | `/api/billing/quote` | Price breakdown (loyalty discount + insurance), saves nothing |
+| POST | `/api/billing/invoices` | Calculate and store an invoice, returns 201 |
+| GET | `/api/billing/invoices/{appointment_id}` | Get the invoice of an appointment |
+| PUT | `/api/billing/invoices/{appointment_id}/cancel` | Cancel an issued invoice |
+| GET | `/health` | Check service health |
+
 All error responses follow the standard format:
 
 ```json
@@ -162,7 +190,7 @@ Tests should cover:
 |---|---|---|---|
 | Member 1 | Menna Allah Mohy | [20230571] | Database + Doctor & Schedule Service |
 | Member 2 | [Name] | [ID] | [Responsibility] |
-| Member 3 | [Name] | [ID] | [Responsibility] |
+| Member 3 | Nada Amin | [20230440] | Billing Service (5003) |
 | Member 4 | Salma Yasser Saied | [20230172] | Appointment Service (5001) |
 | Member 5 | [Name] | [ID] | [Responsibility] |
 
