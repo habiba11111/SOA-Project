@@ -7,6 +7,14 @@ from services.doctor.config import get_db_connection
 # To initialize the web service
 app = Flask(__name__)
 
+def error_response(code, message, status_code):
+    return jsonify({
+        "error": {
+            "code": code,
+            "message": message
+        }
+    }), status_code
+
 # The url and method that will activate the function
 @app.route("/api/doctors", methods=["GET"])
 def get_doctors():
@@ -51,7 +59,7 @@ def get_doctor_by_id(doctor_id):
         doctor = cursor.fetchone()
 
         if doctor is None:
-            return jsonify({"error": "Doctor not found"}), 404
+            return error_response("NOT_FOUND", "Doctor not found", 404)
 
         doctor["consultation_fee"] = float(doctor["consultation_fee"])
 
@@ -80,8 +88,7 @@ def get_doctor_slots(doctor_id):
         doctor = cursor.fetchone()
 
         if doctor is None:
-            return jsonify({"error": "Doctor not found"}), 404
-
+            return error_response("NOT_FOUND", "Doctor not found", 404)
 
         # Second: Get available slots for this doctor
 
@@ -137,7 +144,7 @@ def get_slot(slot_id):
         slot = cursor.fetchone()
 
         if slot is None:
-            return jsonify({"error": "Slot not found"}), 404
+            return error_response("NOT_FOUND", "Slot not found", 404)
 
         for key, value in slot.items():
             if isinstance(value, timedelta):
@@ -178,9 +185,13 @@ def reserve_slot(slot_id):
             slot = cursor.fetchone()
 
             if slot is None:
-                return jsonify({"error": "Slot not found"}), 404
+                return error_response("NOT_FOUND", "Slot not found", 404)
 
-            return jsonify({"error": "SLOT_NOT_AVAILABLE"}), 409
+            return error_response(
+                "SLOT_NOT_AVAILABLE",
+                "Slot is already booked",
+                409
+            )
 
         conn.commit()
         return jsonify({"message": "Slot reserved successfully"}), 200
@@ -216,9 +227,13 @@ def release_slot(slot_id):
             slot = cursor.fetchone()
 
             if slot is None:
-                return jsonify({"error": "Slot not found"}), 404
+                return error_response("NOT_FOUND", "Slot not found", 404)
 
-            return jsonify({"error": "INVALID_STATUS"}), 409
+            return error_response(
+                "INVALID_STATUS",
+                "Slot is not currently booked",
+                409
+            )
 
         conn.commit()
 
@@ -230,7 +245,10 @@ def release_slot(slot_id):
 
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "healthy"}), 200
+    return jsonify({
+        "service": "doctor",
+        "status": "UP"
+    }), 200
 
 if __name__ == "__main__":
     app.run(port=5002, debug=True)
