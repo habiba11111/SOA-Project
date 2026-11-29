@@ -53,6 +53,9 @@ SOA-Project/
 │   │   ├── config.py
 │   │   └── requirements.txt
 │   ├── patient/
+        ├── app.py
+│   │   ├── config.py
+│   │   └── requirements.txt
 │   └── notification/
 │
 ├── webapp/
@@ -165,11 +168,34 @@ http://localhost:5003
 | PUT | `/api/billing/invoices/{appointment_id}/cancel` | Cancel an issued invoice |
 | GET | `/health` | Check service health |
 
-All error responses follow the standard format:
+### Patient Service
 
-```json
-{"error": {"code": "NOT_FOUND", "message": "Resource not found"}}
+Run the following command from the project root:
+
+```bash
+python -m services.patient.app
 ```
+
+The service runs on:
+
+```text
+http://localhost:5004
+```
+
+### Available Patient Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check service health |
+| POST | `/api/patients/register` | Register a new patient |
+| POST | `/api/patients/login` | Log in a patient |
+| GET | `/api/patients/{patient_id}` | Get patient information |
+| PUT | `/api/patients/{patient_id}/visits` | Increment completed visits |
+
+Patient registration validates the patient's name, email, phone number, and password. Passwords are securely hashed before being stored.
+
+If an insurance plan code is provided, it is validated through the Billing Service.
+
 
 ## API Testing
 
@@ -189,7 +215,7 @@ Tests should cover:
 | Member | Name | Student ID | Responsibility |
 |---|---|---|---|
 | Member 1 | Menna Allah Mohy | [20230571] | Database + Doctor & Schedule Service |
-| Member 2 | [Name] | [ID] | [Responsibility] |
+| Member 2 | Habiba Mahmoud | [20230119] | Patient Service (5004) |
 | Member 3 | Nada Amin | [20230440] | Billing Service (5003) |
 | Member 4 | Salma Yasser Saied | [20230172] | Appointment Service (5001) |
 | Member 5 | [Name] | [ID] | [Responsibility] |
