@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
-T = 7
+T = 13
 CLINIC_NAME = f"MediBook-{T}"
 SERVICE_NAME = "billing"
 SERVICE_PORT = 5003

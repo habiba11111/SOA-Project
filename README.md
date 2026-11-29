@@ -222,7 +222,7 @@ Tests should cover:
 
 ## Team Configuration
 
-- Team: MediBook-T
+- Team: MediBook-13
 
 ## Notes
 

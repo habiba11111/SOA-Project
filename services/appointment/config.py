@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
-T = 0  # TODO: set to your team number, e.g. T = 7 -> MediBook-7
+T = 13  # TODO: set to your team number, e.g. T = 7 -> MediBook-7
 
 CLINIC_NAME = f"MediBook-{T}"
 SERVICE_NAME = "appointment"
