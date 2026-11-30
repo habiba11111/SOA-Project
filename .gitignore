@@ -4,4 +4,5 @@ __pycache__/
 *.pyc
 .env
 dbdetails.txt
-.vscode/
+.vscode/.idea/
+.idea/

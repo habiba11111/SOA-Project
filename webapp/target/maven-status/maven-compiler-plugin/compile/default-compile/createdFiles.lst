@@ -1,0 +1,6 @@
+com\medibook\servlet\RegisterServlet.class
+com\medibook\servlet\LoginServlet.class
+com\medibook\servlet\SlotServlet.class
+com\medibook\servlet\DoctorServlet.class
+com\medibook\util\ConfigUtil.class
+com\medibook\util\ServiceClient.class
