@@ -196,6 +196,24 @@ Patient registration validates the patient's name, email, phone number, and pass
 
 If an insurance plan code is provided, it is validated through the Billing Service.
 
+### Notification Service
+
+Run the following command from the project root:
+
+```bash
+python -m services.notification.app
+```
+
+The service runs on:
+```bash
+http://localhost:5005
+```
+
+### Available Notification Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health`  |	Check service health |
 
 ## API Testing
 
@@ -218,7 +236,7 @@ Tests should cover:
 | Member 2 | Habiba Mahmoud | [20230119] | Patient Service (5004) |
 | Member 3 | Nada Amin | [20230440] | Billing Service (5003) |
 | Member 4 | Salma Yasser Saied | [20230172] | Appointment Service (5001) |
-| Member 5 | [Name] | [ID] | [Responsibility] |
+| Member 5 | Israa Abdelhaq | 20230053 | Notification Service (5005) |
 
 ## Team Configuration
 
