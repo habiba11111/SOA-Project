@@ -35,7 +35,7 @@ def get_db_connection():
 
 
 
-# Downstream services 
+# Downstream services
 DOCTOR_SERVICE_URL = os.getenv(
     "DOCTOR_SERVICE_URL", "http://localhost:5002"
 ).rstrip("/")

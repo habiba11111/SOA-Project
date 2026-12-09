@@ -3,9 +3,9 @@
 import os
 
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
-# Downstream URLs are imported from config 
+# Downstream URLs are imported from config
 from services.appointment.config import (
     BILLING_SERVICE_URL,
     DOCTOR_SERVICE_URL,
@@ -96,6 +96,259 @@ def call_service(method, url, **kwargs):
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"service": SERVICE_NAME, "status": "UP"}), 200
+
+
+
+# POST /api/appointments/book
+@app.route("/api/appointments/book", methods=["POST"])
+def book_appointment():
+    # validate the body 
+    data = request.get_json(silent=True) or {}
+    patient_id = data.get("patient_id")
+    doctor_id = data.get("doctor_id")
+    slot_id = data.get("slot_id")
+    reason = data.get("reason")
+
+    if not all([patient_id, doctor_id, slot_id, reason]):
+        raise ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "patient_id, doctor_id, slot_id, and reason are required",
+        )
+    for value, name in [
+        (patient_id, "patient_id"),
+        (doctor_id, "doctor_id"),
+        (slot_id, "slot_id"),
+    ]:
+        if not isinstance(value, int) or value <= 0:
+            raise ApiError(
+                400, "VALIDATION_ERROR", f"{name} must be a positive integer"
+            )
+
+    # the patient must exist
+    patient_resp = call_service(
+        "GET", f"{PATIENT_SERVICE_URL}/api/patients/{patient_id}"
+    )
+    if patient_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Patient with id {patient_id} not found")
+    if patient_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Patient Service unavailable")
+    patient = patient_resp.json()
+
+    # fetch the slot
+    slot_resp = call_service("GET", f"{DOCTOR_SERVICE_URL}/api/slots/{slot_id}")
+    if slot_resp.status_code == 404:
+        raise ApiError(
+            404, "NOT_FOUND", f"Slot with id {slot_id} for doctor {doctor_id} not found"
+        )
+    if slot_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+    slot = slot_resp.json()
+
+    # the slot must belong to the requested doctor.
+    if slot.get("doctor_id") != doctor_id:
+        raise ApiError(
+            400,
+            "VALIDATION_ERROR",
+            f"Slot {slot_id} does not belong to doctor {doctor_id}",
+        )
+
+    # Needed for the booking response : doctor name and room.
+    doctor_resp = call_service("GET", f"{DOCTOR_SERVICE_URL}/api/doctors/{doctor_id}")
+    if doctor_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Doctor {doctor_id} not found")
+    if doctor_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+    doctor = doctor_resp.json()
+
+    # reserve the slot (one atomic UPDATE)
+    if slot.get("status") != "AVAILABLE":
+        raise ApiError(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {slot_id} is already booked"
+        )
+    reserve_resp = call_service(
+        "PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{slot_id}/reserve"
+    )
+    if reserve_resp.status_code == 409:
+        raise ApiError(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {slot_id} is already booked"
+        )
+    if reserve_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Slot {slot_id} not found")
+    if reserve_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+
+    # insert the appointment in our own table
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """
+                INSERT INTO appointments
+                    (patient_id, doctor_id, slot_id, reason, status)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (patient_id, doctor_id, slot_id, reason, "CONFIRMED"),
+            )
+            conn.commit()
+            appointment_id = cursor.lastrowid
+        finally:
+            cursor.close()
+            conn.close()
+    except Exception:
+        # Section 6: "a booking must never leave a slot BOOKED with no
+        # appointment". If the insert fails, give the slot back first.
+        try:
+            call_service(
+                "PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{slot_id}/release"
+            )
+        except ApiError:
+            pass
+        raise ApiError(
+            503, "SERVICE_UNAVAILABLE", "Booking failed, please try again"
+        )
+
+    # create the invoice 
+    invoice_resp = None
+    try:
+        invoice_resp = call_service(
+            "POST",
+            f"{BILLING_SERVICE_URL}/api/billing/invoices",
+            json={
+                "appointment_id": appointment_id,
+                "patient_id": patient_id,
+                "doctor_id": doctor_id,
+            },
+        )
+    except ApiError:
+        pass
+
+    if invoice_resp is None or invoice_resp.status_code != 201:
+        # Compensation: undo steps 4 and 5 so no slot stays BOOKED without an
+        # appointment and no appointment is left without an invoice.
+        try:
+            call_service("PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{slot_id}/release")
+        except ApiError:
+            pass
+
+        try:
+            rollback_conn = get_db_connection()
+            rollback_cursor = rollback_conn.cursor()
+            rollback_cursor.execute(
+                "UPDATE appointments SET status = %s WHERE appointment_id = %s",
+                ("CANCELLED", appointment_id),
+            )
+            rollback_conn.commit()
+            rollback_cursor.close()
+            rollback_conn.close()
+        except Exception:
+            pass
+
+        raise ApiError(
+            503, "SERVICE_UNAVAILABLE", "Booking failed, please try again"
+        )
+
+    invoice = invoice_resp.json()
+
+    # notification (best effort)
+    # If this fails the booking still succeeds, we just answer "FAILED".
+    notification_status = "FAILED"
+    try:
+        notification_resp = call_service(
+            "POST",
+            f"{NOTIFICATION_SERVICE_URL}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "CONFIRMED"},
+        )
+        if notification_resp.status_code == 201:
+            notification_status = "SENT"
+    except ApiError:
+        pass
+
+    #  the booking response (section 5.4) 
+    return (
+        jsonify(
+            {
+                "appointment_id": appointment_id,
+                "status": "CONFIRMED",
+                "doctor": {
+                    "doctor_id": doctor["doctor_id"],
+                    "name": doctor["name"],
+                    "room": doctor["room"],
+                },
+                "slot": {
+                    "slot_id": slot["slot_id"],
+                    "slot_date": slot["slot_date"],
+                    "start_time": slot["start_time"],
+                },
+                "invoice": {
+                    "total": invoice["total"],
+                    "insurance_covered": invoice["insurance_covered"],
+                    "booking_fee": invoice["booking_fee"],
+                },
+                "notification": notification_status,
+            }
+        ),
+        201,
+    )
+
+
+# GET endpoints
+
+def _format_timestamps(row):
+    """Ground rule 2: dates are YYYY-MM-DD and times are HH:MM."""
+    for key in ("created_at", "updated_at"):
+        value = row.get(key)
+        if value is not None:
+            row[key] = value.strftime("%Y-%m-%d %H:%M")
+    return row
+
+
+@app.route("/api/appointments/<int:appointment_id>", methods=["GET"])
+def get_appointment(appointment_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+
+    return jsonify(_format_timestamps(row)), 200
+
+
+@app.route("/api/appointments", methods=["GET"])
+def list_appointments():
+    patient_id = request.args.get("patient_id", type=int)
+    if patient_id is None:
+        raise ApiError(
+            400, "VALIDATION_ERROR", "patient_id query parameter is required"
+        )
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT * FROM appointments
+            WHERE patient_id = %s
+            ORDER BY appointment_id DESC
+            """,
+            (patient_id,),
+        )
+        rows = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return jsonify([_format_timestamps(row) for row in rows]), 200
 
 
 if __name__ == "__main__":
