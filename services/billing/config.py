@@ -39,8 +39,8 @@ def get_db_connection():
 
 # Downstream services (billing calls doctor + patient)
 DOCTOR_SERVICE_URL = os.getenv(
-    "DOCTOR_SERVICE_URL", "http://localhost:5002"
+    "DOCTOR_SERVICE_URL", "http://127.0.0.1:5002"
 ).rstrip("/")
 PATIENT_SERVICE_URL = os.getenv(
-    "PATIENT_SERVICE_URL", "http://localhost:5004"
+    "PATIENT_SERVICE_URL", "http://127.0.0.1:5004"
 ).rstrip("/")

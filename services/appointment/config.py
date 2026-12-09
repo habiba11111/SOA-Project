@@ -37,14 +37,14 @@ def get_db_connection():
 
 # Downstream services
 DOCTOR_SERVICE_URL = os.getenv(
-    "DOCTOR_SERVICE_URL", "http://localhost:5002"
+    "DOCTOR_SERVICE_URL", "http://127.0.0.1:5002"
 ).rstrip("/")
 BILLING_SERVICE_URL = os.getenv(
-    "BILLING_SERVICE_URL", "http://localhost:5003"
+    "BILLING_SERVICE_URL", "http://127.0.0.1:5003"
 ).rstrip("/")
 PATIENT_SERVICE_URL = os.getenv(
-    "PATIENT_SERVICE_URL", "http://localhost:5004"
+    "PATIENT_SERVICE_URL", "http://127.0.0.1:5004"
 ).rstrip("/")
 NOTIFICATION_SERVICE_URL = os.getenv(
-    "NOTIFICATION_SERVICE_URL", "http://localhost:5005"
+    "NOTIFICATION_SERVICE_URL", "http://127.0.0.1:5005"
 ).rstrip("/")
