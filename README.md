@@ -206,14 +206,18 @@ python -m services.notification.app
 
 The service runs on:
 ```bash
-http://localhost:5005
+http://127.0.0.1:5005
 ```
 
 ### Available Notification Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/health`  |	Check service health |
+| POST | `/api/notifications/send` | Build and "send" an EMAIL + SMS for an appointment, and log both. Body: `appointment_id` and `type` (`CONFIRMED`, `CANCELLED`, `COMPLETED`). Returns `201 {"logged": 2}` |
+| GET | `/api/notifications?patient_id=3` | That patient's logged messages, newest first |
+| GET | `/health` | Check service health |
+
+The send endpoint calls the Appointment, Patient, Doctor & Schedule and Billing services (Billing only for `CONFIRMED`), prints the EMAIL and the SMS to the console, and inserts 2 rows in `notification_log`. Errors follow the standard format: `400` (`VALIDATION_ERROR`), `404` (`NOT_FOUND`), `503` (`SERVICE_UNAVAILABLE`).
 
 ## API Testing
 

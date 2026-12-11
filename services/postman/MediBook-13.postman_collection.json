@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "db7e8d73-5285-411f-a173-eb92a445ca5c",
-    "name": "MediBook-13 Phase 1",
+    "name": "MediBook-13",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "42335134"
   },
@@ -32,26 +32,15 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:5005/health",
+          "raw": "http://127.0.0.1:5005/health",
           "protocol": "http",
           "host": [
-            "localhost"
+            "127.0.0.1"
           ],
           "port": "5005",
           "path": [
             "health"
           ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Notification 404 Error",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
         }
       },
       "response": []
@@ -81,10 +70,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5001/health",
+              "raw": "http://127.0.0.1:5001/health",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -144,10 +133,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -195,10 +184,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -244,10 +233,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -293,10 +282,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -342,10 +331,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -391,10 +380,10 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5001/api/appointments/book",
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -437,10 +426,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5001/api/appointments/10",
+              "raw": "http://127.0.0.1:5001/api/appointments/10",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -472,10 +461,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5001/api/appointments/99999",
+              "raw": "http://127.0.0.1:5001/api/appointments/99999",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -516,10 +505,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5001/api/appointments?patient_id=1",
+              "raw": "http://127.0.0.1:5001/api/appointments?patient_id=1",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
@@ -556,15 +545,349 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5001/api/appointments",
+              "raw": "http://127.0.0.1:5001/api/appointments",
               "protocol": "http",
               "host": [
-                "localhost"
+                "127.0.0.1"
               ],
               "port": "5001",
               "path": [
                 "api",
                 "appointments"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 · POST /api/notifications/send",
+      "item": [
+        {
+          "name": "201 · Send CONFIRMED notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Returns logged: 2', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.logged).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": 1,\n  \"type\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications/send",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 · Empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error format is correct', () => {",
+                  "    const e = pm.response.json().error;",
+                  "    pm.expect(e.code).to.eql('VALIDATION_ERROR');",
+                  "    pm.expect(e).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications/send",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 · Invalid type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code VALIDATION_ERROR', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": 1,\n  \"type\": \"WRONG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications/send",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 · Appointment not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code NOT_FOUND', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": 99999,\n  \"type\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications/send",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "503 · Patient service down (stop 5004 first)",
+          "request": {
+            "description": "Stop the Patient service on port 5004, run this request, then start it again. The notification service must answer a clean 503 JSON and stay alive.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": 1,\n  \"type\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications/send",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6 · GET /api/notifications?patient_id=",
+      "item": [
+        {
+          "name": "200 · Patient's messages, newest first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns an array, newest first', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.be.an('array');",
+                  "    if (j.length > 1) {",
+                  "        pm.expect(j[0].notification_id).to.be.above(j[1].notification_id);",
+                  "    }",
+                  "});",
+                  "pm.test('Rows have the required fields', () => {",
+                  "    const j = pm.response.json();",
+                  "    if (j.length > 0) {",
+                  "        pm.expect(j[0]).to.have.property('appointment_id');",
+                  "        pm.expect(j[0]).to.have.property('patient_id');",
+                  "        pm.expect(j[0].channel).to.be.oneOf(['EMAIL', 'SMS']);",
+                  "        pm.expect(j[0]).to.have.property('type');",
+                  "        pm.expect(j[0]).to.have.property('message');",
+                  "        pm.expect(j[0]).to.have.property('sent_at');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications?patient_id=1",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 · patient_id missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code VALIDATION_ERROR', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5005/api/notifications",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5005",
+              "path": [
+                "api",
+                "notifications"
               ]
             }
           },
