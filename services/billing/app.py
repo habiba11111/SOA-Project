@@ -323,6 +323,8 @@ def create_invoice():
         )
 
     except mysql.connector.Error:
+        if conn is not None and conn.is_connected():
+            conn.rollback()
         raise ApiError(503, "SERVICE_UNAVAILABLE", "Database is temporarily unavailable")
 
     finally:
@@ -438,6 +440,8 @@ def cancel_invoice(appointment_id):
         raise
 
     except mysql.connector.Error:
+        if conn is not None and conn.is_connected():
+            conn.rollback()
         raise ApiError(503, "SERVICE_UNAVAILABLE", "Database is temporarily unavailable")
 
     finally:
