@@ -894,6 +894,822 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "7 · Billing Service (5003)",
+      "item": [
+        {
+          "name": "GET /health → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service is billing', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.service).to.eql('billing');",
+                  "    pm.expect(j.status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5003/health",
+              "protocol": "http",
+              "host": ["127.0.0.1"],
+              "port": "5003",
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1 · GET /api/billing/plans/{plan_code}",
+          "item": [
+            {
+              "name": "200 · GOLD plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Plan fields', () => {",
+                      "    const j = pm.response.json();",
+                      "    pm.expect(j.plan_code).to.eql('GOLD');",
+                      "    pm.expect(j.coverage_percent).to.eql(80);",
+                      "    pm.expect(j.max_coverage).to.eql(500);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/plans/GOLD",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "plans", "GOLD"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · Unknown plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/plans/NOPE",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "plans", "NOPE"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2 · POST /api/billing/quote",
+          "item": [
+            {
+              "name": "200 · Quote breakdown (saves nothing)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Breakdown has all required fields', () => {",
+                      "    const j = pm.response.json();",
+                      "    pm.expect(j).to.have.property('patient_id');",
+                      "    pm.expect(j).to.have.property('doctor_id');",
+                      "    pm.expect(j.consultation_fee).to.be.a('number');",
+                      "    pm.expect(j.loyalty_discount).to.be.a('number');",
+                      "    pm.expect(j).to.have.property('insurance_plan');",
+                      "    pm.expect(j.insurance_covered).to.be.a('number');",
+                      "    pm.expect(j.booking_fee).to.eql(33);",
+                      "    pm.expect(j.total).to.be.a('number');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 1,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 · GOLD + 5 visits → total 141.00 (T=13)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('T=13 worked example', () => {",
+                      "    const j = pm.response.json();",
+                      "    pm.expect(j.consultation_fee).to.eql(600);",
+                      "    pm.expect(j.loyalty_discount).to.eql(60);",
+                      "    pm.expect(j.insurance_plan).to.eql('GOLD');",
+                      "    pm.expect(j.insurance_covered).to.eql(432);",
+                      "    pm.expect(j.booking_fee).to.eql(33);",
+                      "    pm.expect(j.total).to.eql(141);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "Requires patient 3 to be registered with GOLD and have 5 completed visits (create via POST /api/patients/register, then PUT /api/patients/3/visits five times). Doctor 1 is Dr. Mona Khaled (600.00).",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 3,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "400 · Empty body",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error format', () => {",
+                      "    const e = pm.response.json().error;",
+                      "    pm.expect(e.code).to.eql('VALIDATION_ERROR');",
+                      "    pm.expect(e).to.have.property('message');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "400 · patient_id is a string",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error code VALIDATION_ERROR', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": \"1\",\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · Patient not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 99999,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · Doctor not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 1,\n  \"doctor_id\": 99999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "503 · Doctor service down (stop 5002 first)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error code SERVICE_UNAVAILABLE', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('SERVICE_UNAVAILABLE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "Stop the Doctor & Schedule service on port 5002, run this request, then start it again. Billing must return a clean JSON 503 and stay alive.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 1,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/quote",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "quote"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3 · POST /api/billing/invoices",
+          "item": [
+            {
+              "name": "201 · Create invoice for appointment 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Invoice fields', () => {",
+                      "    const j = pm.response.json();",
+                      "    pm.expect(j).to.have.property('invoice_id');",
+                      "    pm.expect(j.appointment_id).to.eql(1);",
+                      "    pm.expect(j).to.have.property('patient_id');",
+                      "    pm.expect(j.consultation_fee).to.be.a('number');",
+                      "    pm.expect(j.loyalty_discount).to.be.a('number');",
+                      "    pm.expect(j.insurance_covered).to.be.a('number');",
+                      "    pm.expect(j.booking_fee).to.eql(33);",
+                      "    pm.expect(j.total).to.be.a('number');",
+                      "    pm.expect(j.status).to.eql('ISSUED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": 1,\n  \"patient_id\": 1,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "400 · Empty body",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error code VALIDATION_ERROR', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · Patient not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": 2,\n  \"patient_id\": 99999,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "409 · Appointment already has an invoice",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error code is a conflict code', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.be.oneOf(['INVOICE_EXISTS', 'CONFLICT']);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "Run the 201 create-invoice request first, then send the same body again.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": 1,\n  \"patient_id\": 1,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "503 · Patient service down (stop 5004 first)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error code SERVICE_UNAVAILABLE', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('SERVICE_UNAVAILABLE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "Stop the Patient service on port 5004, run this request, then start it again.",
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": 2,\n  \"patient_id\": 1,\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4 · GET /api/billing/invoices/{appointment_id}",
+          "item": [
+            {
+              "name": "200 · Invoice for appointment 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Invoice fields', () => {",
+                      "    const j = pm.response.json();",
+                      "    pm.expect(j.appointment_id).to.eql(1);",
+                      "    pm.expect(j.booking_fee).to.eql(33);",
+                      "    pm.expect(j).to.have.property('status');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices/1",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices", "1"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · No invoice for appointment",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices/99999",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices", "99999"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "5 · PUT /api/billing/invoices/{appointment_id}/cancel",
+          "item": [
+            {
+              "name": "200 · Cancel invoice 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Status is CANCELLED', () => {",
+                      "    pm.expect(pm.response.json().status).to.eql('CANCELLED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices/1/cancel",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices", "1", "cancel"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "404 · No invoice to cancel",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error code NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices/99999/cancel",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices", "99999", "cancel"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "409 · Already cancelled",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error code is a conflict code', () => {",
+                      "    pm.expect(pm.response.json().error.code).to.be.oneOf(['INVALID_STATUS', 'CONFLICT']);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "description": "Run the 200 cancel request first, then send this again.",
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "http://127.0.0.1:5003/api/billing/invoices/1/cancel",
+                  "protocol": "http",
+                  "host": ["127.0.0.1"],
+                  "port": "5003",
+                  "path": ["api", "billing", "invoices", "1", "cancel"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

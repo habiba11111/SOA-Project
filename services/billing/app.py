@@ -145,6 +145,12 @@ def lookup_plan(plan_code):
             (plan_code,),
         )
         return cursor.fetchone()
+    except mysql.connector.Error:
+        raise ApiError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Database is temporarily unavailable",
+        )
     finally:
         if cursor is not None:
             cursor.close()
