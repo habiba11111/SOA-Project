@@ -1,6 +1,7 @@
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\servlet\DoctorServlet.java
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\servlet\LoginServlet.java
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\servlet\RegisterServlet.java
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\servlet\SlotServlet.java
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\util\ConfigUtil.java
-P:\FCAI\Senior Year\First Semester\SOA\Assignments\SOA-Project\webapp\src\main\java\com\medibook\util\ServiceClient.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\servlet\BookServlet.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\servlet\DoctorServlet.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\servlet\LoginServlet.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\servlet\RegisterServlet.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\servlet\SlotServlet.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\util\ConfigUtil.java
+C:\Users\Menna\PycharmProjects\SOA-Project\webapp\src\main\java\com\medibook\util\ServiceClient.java

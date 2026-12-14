@@ -1,3 +1,4 @@
+com\medibook\servlet\BookServlet.class
 com\medibook\servlet\RegisterServlet.class
 com\medibook\servlet\LoginServlet.class
 com\medibook\servlet\SlotServlet.class

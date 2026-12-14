@@ -110,6 +110,9 @@
                   "    pm.expect(j.invoice).to.have.property('booking_fee');",
                   "    pm.expect(j.invoice.booking_fee).to.eql(33);",
                   "    pm.expect(j.notification).to.be.oneOf(['SENT', 'FAILED']);",
+                  "});",
+                  "pm.test('Save appointment_id for notification requests', () => {",
+                  "    pm.collectionVariables.set('appointment_id', pm.response.json().appointment_id);",
                   "});"
                 ]
               }
@@ -618,6 +621,84 @@
           "name": "201 · Send CONFIRMED notification",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const appointmentId = pm.collectionVariables.get('appointment_id') || '1';",
+                  "const checkUrl = 'http://127.0.0.1:5001/api/appointments/' + appointmentId;",
+                  "",
+                  "pm.sendRequest(checkUrl, function (checkErr, checkRes) {",
+                  "    if (!checkErr && checkRes.code === 200) {",
+                  "        console.log('Setup: appointment ' + appointmentId + ' already exists');",
+                  "        return;",
+                  "    }",
+                  "    ensurePatientAndBook();",
+                  "});",
+                  "",
+                  "function ensurePatientAndBook() {",
+                  "    const loginReq = {",
+                  "        url: 'http://127.0.0.1:5004/api/patients/login',",
+                  "        method: 'POST',",
+                  "        header: 'Content-Type:application/json',",
+                  "        body: { mode: 'raw', raw: JSON.stringify({ email: 'postman@test.com', password: 'secret1' }) }",
+                  "    };",
+                  "    pm.sendRequest(loginReq, function (loginErr, loginRes) {",
+                  "        if (!loginErr && loginRes.code === 200) {",
+                  "            book(loginRes.json().patient_id);",
+                  "            return;",
+                  "        }",
+                  "        const registerReq = {",
+                  "            url: 'http://127.0.0.1:5004/api/patients/register',",
+                  "            method: 'POST',",
+                  "            header: 'Content-Type:application/json',",
+                  "            body: { mode: 'raw', raw: JSON.stringify({ name: 'Postman Setup', email: 'postman@test.com', phone: '01000000001', password: 'secret1' }) }",
+                  "        };",
+                  "        pm.sendRequest(registerReq, function (regErr, regRes) {",
+                  "            if (!regErr && regRes.code === 201) {",
+                  "                book(regRes.json().patient_id);",
+                  "            } else {",
+                  "                console.log('Setup: register returned ' + (regRes && regRes.code) + ', trying login again');",
+                  "                pm.sendRequest(loginReq, function (err2, res2) {",
+                  "                    if (!err2 && res2.code === 200) book(res2.json().patient_id);",
+                  "                });",
+                  "            }",
+                  "        });",
+                  "    });",
+                  "}",
+                  "",
+                  "function book(patientId) {",
+                  "    pm.sendRequest('http://127.0.0.1:5002/api/doctors/1/slots', function (slotErr, slotRes) {",
+                  "        if (slotErr || slotRes.code !== 200) {",
+                  "            console.log('Setup: could not load slots');",
+                  "            return;",
+                  "        }",
+                  "        const slots = slotRes.json();",
+                  "        if (!slots.length) {",
+                  "            console.log('Setup: doctor 1 has no available slots');",
+                  "            return;",
+                  "        }",
+                  "        const slot = slots[0];",
+                  "        const bookReq = {",
+                  "            url: 'http://127.0.0.1:5001/api/appointments/book',",
+                  "            method: 'POST',",
+                  "            header: 'Content-Type:application/json',",
+                  "            body: { mode: 'raw', raw: JSON.stringify({ patient_id: patientId, doctor_id: slot.doctor_id, slot_id: slot.slot_id, reason: 'postman setup' }) }",
+                  "        };",
+                  "        pm.sendRequest(bookReq, function (bookErr, bookRes) {",
+                  "            if (!bookErr && bookRes.code === 201) {",
+                  "                pm.collectionVariables.set('appointment_id', bookRes.json().appointment_id);",
+                  "                console.log('Setup: booked appointment ' + bookRes.json().appointment_id);",
+                  "            } else {",
+                  "                console.log('Setup: booking failed with ' + (bookRes && bookRes.code));",
+                  "            }",
+                  "        });",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -632,6 +713,7 @@
             }
           ],
           "request": {
+            "description": "Setup runs automatically before this request: it checks that the appointment exists, and if not it registers a patient and books an available slot, then uses the new appointment_id.",
             "method": "POST",
             "header": [
               {
@@ -641,7 +723,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"appointment_id\": 1,\n  \"type\": \"CONFIRMED\"\n}",
+              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"type\": \"CONFIRMED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -826,7 +908,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"appointment_id\": 1,\n  \"type\": \"CONFIRMED\"\n}",
+              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"type\": \"CONFIRMED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2457,6 +2539,13 @@
           ]
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "appointment_id",
+      "value": "1",
+      "type": "string"
     }
   ]
 }
