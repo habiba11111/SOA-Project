@@ -193,6 +193,7 @@
                         <th>Slot ID</th>
                         <th>Start Time</th>
                         <th>Status</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -201,6 +202,7 @@
                             <td><%= ServiceClient.escapeHtml(String.valueOf(slot.get("slot_id"))) %></td>
                             <td><%= ServiceClient.escapeHtml(String.valueOf(slot.get("start_time"))) %></td>
                             <td><%= ServiceClient.escapeHtml(String.valueOf(slot.get("status"))) %></td>
+                            <td><a href="<%= request.getContextPath() %>/QuoteServlet?doctor_id=<%= ServiceClient.escapeHtml(doctorId) %>&slot_id=<%= slot.get("slot_id") %>">Book</a></td>
                         </tr>
                     <% } %>
                 </tbody>
