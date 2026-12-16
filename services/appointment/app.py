@@ -423,6 +423,166 @@ def cancel_appointment(appointment_id):
 
     return jsonify(_format_timestamps(updated)), 200
 
+
+# PUT /api/appointments/<id>/reschedule
+@app.route("/api/appointments/<int:appointment_id>/reschedule", methods=["PUT"])
+def reschedule_appointment(appointment_id):
+    # 1) validate the body
+    data = request.get_json(silent=True) or {}
+    new_slot_id = data.get("new_slot_id")
+
+    if new_slot_id is None:
+        raise ApiError(400, "VALIDATION_ERROR", "new_slot_id is required")
+    if isinstance(new_slot_id, bool) or not isinstance(new_slot_id, int) or new_slot_id <= 0:
+        raise ApiError(400, "VALIDATION_ERROR", "new_slot_id must be a positive integer")
+
+    # 2) load the appointment
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    if row["status"] != "CONFIRMED":
+        raise ApiError(
+            409, "INVALID_STATUS", f"Appointment {appointment_id} is not CONFIRMED"
+        )
+
+    old_slot_id = row["slot_id"]
+    if new_slot_id == old_slot_id:
+        raise ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "new_slot_id must be different from the current slot",
+        )
+
+    # 3) fetch the new slot
+    slot_resp = call_service("GET", f"{DOCTOR_SERVICE_URL}/api/slots/{new_slot_id}")
+    if slot_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Slot {new_slot_id} not found")
+    if slot_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+    slot = slot_resp.json()
+
+    # the new slot must belong to the same doctor as the appointment
+    if slot.get("doctor_id") != row["doctor_id"]:
+        raise ApiError(
+            400,
+            "VALIDATION_ERROR",
+            f"Slot {new_slot_id} does not belong to doctor {row['doctor_id']}",
+        )
+
+    # 4) reserve the new slot (one atomic UPDATE)
+    if slot.get("status") != "AVAILABLE":
+        raise ApiError(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {new_slot_id} is already booked"
+        )
+    reserve_resp = call_service(
+        "PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{new_slot_id}/reserve"
+    )
+    if reserve_resp.status_code == 409:
+        raise ApiError(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {new_slot_id} is already booked"
+        )
+    if reserve_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Slot {new_slot_id} not found")
+    if reserve_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+
+    # 5) point the appointment at the new slot
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "UPDATE appointments SET slot_id = %s WHERE appointment_id = %s",
+                (new_slot_id, appointment_id),
+            )
+            conn.commit()
+        finally:
+            cursor.close()
+            conn.close()
+    except Exception:
+        # never leave the new slot BOOKED without an appointment
+        try:
+            call_service("PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{new_slot_id}/release")
+        except ApiError:
+            pass
+        raise ApiError(
+            503, "SERVICE_UNAVAILABLE", "Rescheduling failed, please try again"
+        )
+
+    # 6) release the old slot (it can be booked again)
+    try:
+        release_resp = call_service(
+            "PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{old_slot_id}/release"
+        )
+    except ApiError:
+        release_resp = None
+    if release_resp is None or release_resp.status_code not in (200, 409):
+        # compensation: undo step 5 so the appointment keeps its old slot,
+        # then give the new slot back.
+        try:
+            rollback_conn = get_db_connection()
+            rollback_cursor = rollback_conn.cursor()
+            rollback_cursor.execute(
+                "UPDATE appointments SET slot_id = %s WHERE appointment_id = %s",
+                (old_slot_id, appointment_id),
+            )
+            rollback_conn.commit()
+            rollback_cursor.close()
+            rollback_conn.close()
+        except Exception:
+            pass
+        try:
+            call_service("PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{new_slot_id}/release")
+        except ApiError:
+            pass
+        raise ApiError(
+            503, "SERVICE_UNAVAILABLE", "Rescheduling failed, please try again"
+        )
+
+    # 7) notification (best effort)
+    # If this fails the reschedule still succeeds, we just answer "FAILED".
+    notification_status = "FAILED"
+    try:
+        notification_resp = call_service(
+            "POST",
+            f"{NOTIFICATION_SERVICE_URL}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "CONFIRMED"},
+        )
+        if notification_resp.status_code == 201:
+            notification_status = "SENT"
+    except ApiError:
+        pass
+
+    # 8) return the updated appointment (with the old slot for the client)
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        updated = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    result = _format_timestamps(updated)
+    result["previous_slot_id"] = old_slot_id
+    result["notification"] = notification_status
+    return jsonify(result), 200
+
+
 if __name__ == "__main__":
     # FLASK_DEBUG=1 turns on the reloader/debugger during development
     debug_mode = os.getenv("FLASK_DEBUG", "0") == "1"

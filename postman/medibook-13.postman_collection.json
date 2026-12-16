@@ -2766,6 +2766,610 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "10 · PUT /api/appointments/{id}/reschedule",
+      "item": [
+        {
+          "name": "200 · Reschedule a CONFIRMED appointment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Setup: find a doctor with at least 2 free slots, book the first",
+                  "// one, and keep the second one as the reschedule target",
+                  "function findAndBook(doctorId) {",
+                  "    pm.sendRequest({",
+                  "        url: 'http://127.0.0.1:5002/api/doctors/' + doctorId + '/slots',",
+                  "        method: 'GET'",
+                  "    }, function (slotErr, slotRes) {",
+                  "        if (slotErr || slotRes.code !== 200) { return; }",
+                  "        const slots = slotRes.json();",
+                  "        if (slots.length < 2) {",
+                  "            if (doctorId < 5) { findAndBook(doctorId + 1); }",
+                  "            return;",
+                  "        }",
+                  "        pm.collectionVariables.set('reschedule_old_slot_id', slots[0].slot_id);",
+                  "        pm.collectionVariables.set('reschedule_new_slot_id', slots[1].slot_id);",
+                  "        pm.sendRequest({",
+                  "            url: 'http://127.0.0.1:5001/api/appointments/book',",
+                  "            method: 'POST',",
+                  "            header: 'Content-Type:application/json',",
+                  "            body: {",
+                  "                mode: 'raw',",
+                  "                raw: JSON.stringify({",
+                  "                    patient_id: 1,",
+                  "                    doctor_id: doctorId,",
+                  "                    slot_id: slots[0].slot_id,",
+                  "                    reason: 'reschedule test'",
+                  "                })",
+                  "            }",
+                  "        }, function (bookErr, bookRes) {",
+                  "            if (!bookErr && bookRes.code === 201) {",
+                  "                pm.collectionVariables.set('reschedule_appointment_id', bookRes.json().appointment_id);",
+                  "            }",
+                  "        });",
+                  "    });",
+                  "}",
+                  "findAndBook(1);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Appointment moved to the new slot', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql('CONFIRMED');",
+                  "    pm.expect(j.appointment_id).to.eql(Number(pm.collectionVariables.get('reschedule_appointment_id')));",
+                  "    pm.expect(j.slot_id).to.eql(Number(pm.collectionVariables.get('reschedule_new_slot_id')));",
+                  "    pm.expect(j.previous_slot_id).to.eql(Number(pm.collectionVariables.get('reschedule_old_slot_id')));",
+                  "    pm.expect(j.notification).to.be.oneOf(['SENT', 'FAILED']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Pre-request books a free slot and picks a second free slot of the same doctor as the target: old slot released, new slot booked, appointment updated, CONFIRMED notification sent (best effort). Run the requests in this folder top to bottom.",
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": {{reschedule_new_slot_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · Old slot is AVAILABLE again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Old slot is AVAILABLE after reschedule', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('AVAILABLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Verifies the reschedule released the old slot.",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5002/api/slots/{{reschedule_old_slot_id}}",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5002",
+              "path": [
+                "api",
+                "slots",
+                "{{reschedule_old_slot_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · New slot is BOOKED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('New slot is BOOKED after reschedule', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('BOOKED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Verifies the reschedule reserved the new slot.",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5002/api/slots/{{reschedule_new_slot_id}}",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5002",
+              "path": [
+                "api",
+                "slots",
+                "{{reschedule_new_slot_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · Appointment points to the new slot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Appointment row was updated', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.slot_id).to.eql(Number(pm.collectionVariables.get('reschedule_new_slot_id')));",
+                  "    pm.expect(j.status).to.eql('CONFIRMED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Verifies the appointment row now points to the new slot.",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 · Appointment not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code NOT_FOUND', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/99999/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "99999",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 · New slot not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code NOT_FOUND', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Run after the 200 request: the appointment exists but the target slot does not.",
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": 99999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 · new_slot_id missing (empty body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code VALIDATION_ERROR', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 · Same slot as current",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code VALIDATION_ERROR', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Run after the 200 request: the appointment already sits on reschedule_new_slot_id, so rescheduling to it again is rejected.",
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": {{reschedule_new_slot_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 · New slot already booked",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Book the old slot (free again after the reschedule) so the",
+                  "// reschedule target is already taken by another appointment",
+                  "pm.sendRequest({",
+                  "    url: 'http://127.0.0.1:5002/api/slots/' + pm.collectionVariables.get('reschedule_old_slot_id'),",
+                  "    method: 'GET'",
+                  "}, function (slotErr, slotRes) {",
+                  "    if (slotErr || slotRes.code !== 200) { return; }",
+                  "    const slot = slotRes.json();",
+                  "    pm.sendRequest({",
+                  "        url: 'http://127.0.0.1:5001/api/appointments/book',",
+                  "        method: 'POST',",
+                  "        header: 'Content-Type:application/json',",
+                  "        body: {",
+                  "            mode: 'raw',",
+                  "            raw: JSON.stringify({",
+                  "                patient_id: 1,",
+                  "                doctor_id: slot.doctor_id,",
+                  "                slot_id: slot.slot_id,",
+                  "                reason: 'blocker for reschedule 409'",
+                  "            })",
+                  "        }",
+                  "    }, function (bookErr, bookRes) {",
+                  "        if (!bookErr && bookRes.code === 201) {",
+                  "            pm.collectionVariables.set('reschedule_blocker_appointment_id', bookRes.json().appointment_id);",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code SLOT_NOT_AVAILABLE', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('SLOT_NOT_AVAILABLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Pre-request books the old slot with another appointment, then this request tries to reschedule onto it: 409 SLOT_NOT_AVAILABLE and the appointment stays where it was.",
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": {{reschedule_old_slot_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · Cleanup: cancel the blocker appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Blocker appointment is CANCELLED', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('CANCELLED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Frees the slot booked by the 409 pre-request so the folder can be re-run.",
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_blocker_appointment_id}}/cancel",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_blocker_appointment_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 · Appointment not CONFIRMED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cancel the appointment first, then rescheduling must be rejected",
+                  "pm.sendRequest({",
+                  "    url: 'http://127.0.0.1:5001/api/appointments/' + pm.collectionVariables.get('reschedule_appointment_id') + '/cancel',",
+                  "    method: 'PUT'",
+                  "}, function () {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code INVALID_STATUS', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('INVALID_STATUS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "LAST request in the folder: pre-request cancels the appointment (Person 2's endpoint), so rescheduling a CANCELLED appointment answers 409 INVALID_STATUS. This also frees the new slot so the folder leaves no slots behind.",
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_slot_id\": {{reschedule_new_slot_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{reschedule_appointment_id}}/reschedule",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{reschedule_appointment_id}}",
+                "reschedule"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -2781,6 +3385,26 @@
     },
     {
       "key": "cancel_slot_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reschedule_appointment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reschedule_old_slot_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reschedule_new_slot_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reschedule_blocker_appointment_id",
       "value": "",
       "type": "string"
     }
