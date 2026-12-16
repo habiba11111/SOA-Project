@@ -1,7 +1,7 @@
 """MediBook - Appointment Service (port 5001)."""
 
 import os
-
+from datetime import datetime
 import requests
 from flask import Flask, jsonify, request
 
@@ -327,6 +327,24 @@ def get_appointment(appointment_id):
 @app.route("/api/appointments", methods=["GET"])
 def list_appointments():
     patient_id = request.args.get("patient_id", type=int)
+    doctor_id = request.args.get("doctor_id", type=int)
+    date_str = request.args.get("date")
+
+    # GET /api/appointments?doctor_id=1&date=2026-12-27
+    if doctor_id is not None:
+        if doctor_id <= 0:
+            raise ApiError(400, "VALIDATION_ERROR", "doctor_id must be a positive integer")
+        if not date_str:
+            raise ApiError(
+                400, "VALIDATION_ERROR", "date query parameter is required with doctor_id"
+            )
+        try:
+            datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            raise ApiError(400, "VALIDATION_ERROR", "date must be in YYYY-MM-DD format")
+        return doctor_appointments_by_date(doctor_id, date_str)
+
+    # existing patient mode (unchanged, used by Patient Service / JSP)
     if patient_id is None:
         raise ApiError(
             400, "VALIDATION_ERROR", "patient_id query parameter is required"
@@ -349,6 +367,100 @@ def list_appointments():
         conn.close()
 
     return jsonify([_format_timestamps(row) for row in rows]), 200
+
+
+def doctor_appointments_by_date(doctor_id, date_str):
+    """ The appointments table has no date column, so each appointment's slot is
+    fetched from the Doctor & Schedule Service (ground rule 1: we never read
+    the `slots` table ourselves) and only the ones on `date_str` are kept."""
+
+    # 1) The doctor must exist (404), and we need his name for the response.
+    doctor_resp = call_service("GET", f"{DOCTOR_SERVICE_URL}/api/doctors/{doctor_id}")
+    if doctor_resp.status_code == 404:
+        raise ApiError(404, "NOT_FOUND", f"Doctor {doctor_id} not found")
+    if doctor_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+    doctor = doctor_resp.json()
+
+    # 2) This doctor's appointments
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT * FROM appointments
+            WHERE doctor_id = %s
+            ORDER BY appointment_id DESC
+            """,
+            (doctor_id,),
+        )
+        rows = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    # 3) Keep the ones whose slot falls on the requested date.
+    appointments = []
+    for row in rows:
+        # Get each slot with its date, so slots data is needed
+        slot_resp = call_service(
+            "GET", f"{DOCTOR_SERVICE_URL}/api/slots/{row['slot_id']}"
+        )
+        if slot_resp.status_code == 404:
+            continue
+        # call_service already raises a clean 503 if the Doctor Service is down.
+        if slot_resp.status_code != 200:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+        slot = slot_resp.json()
+
+        if slot.get("slot_date") != date_str:
+            continue
+
+        item = _format_timestamps(row)
+        item["slot_date"] = slot["slot_date"]
+        item["start_time"] = slot["start_time"]
+        appointments.append(item)
+
+    # 4) Patient names - one call per unique patient, only for the appointments that survived the date filter.
+    #    Ground rule 1: `patients` belongs to the Patient Service, so we call its API instead of reading the table.
+    patient_names = {}
+    for item in appointments:
+        pid = item["patient_id"]
+        if pid in patient_names:
+            continue  # already fetched this patient
+        patient_resp = call_service(
+            "GET", f"{PATIENT_SERVICE_URL}/api/patients/{pid}"
+        )
+        if patient_resp.status_code == 404:
+            # if patient deleted show a placeholder instead of breaking the whole dashboard.
+            patient_names[pid] = "Unknown patient"
+            continue
+        # call_service already raises a clean 503 when the service is down.
+        if patient_resp.status_code != 200:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "Patient Service unavailable")
+        patient_names[pid] = patient_resp.json().get("name") or "Unknown patient"
+
+    # Add the patient name in each appointment
+    for item in appointments:
+        item["patient_name"] = patient_names[item["patient_id"]]
+
+    # 5) Earliest appointment of the day first.
+    appointments.sort(key=lambda a: (a["slot_date"], a["start_time"]))
+
+    return (
+        jsonify(
+            {
+                "doctor": {
+                    "doctor_id": doctor["doctor_id"],
+                    "name": doctor["name"],
+                    "specialty": doctor["specialty"],
+                },
+                "date": date_str,
+                "appointments": appointments,
+            }
+        ),
+        200,
+    )
 
 # PUT /api/appointments/<id>/cancel 
 @app.route("/api/appointments/<int:appointment_id>/cancel", methods=["PUT"])
