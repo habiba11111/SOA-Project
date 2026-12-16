@@ -350,6 +350,78 @@ def list_appointments():
 
     return jsonify([_format_timestamps(row) for row in rows]), 200
 
+# PUT /api/appointments/<id>/cancel 
+@app.route("/api/appointments/<int:appointment_id>/cancel", methods=["PUT"])
+def cancel_appointment(appointment_id):
+    # 1) load the appointment
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    if row["status"] != "CONFIRMED":
+        raise ApiError(409, "INVALID_STATUS", f"Appointment {appointment_id} is not CONFIRMED")
+
+    # 2) set status to CANCELLED
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "UPDATE appointments SET status = %s WHERE appointment_id = %s",
+            ("CANCELLED", appointment_id),
+        )
+        conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
+
+    # 3) release the slot (it can be booked again)
+    release_resp = call_service(
+        "PUT", f"{DOCTOR_SERVICE_URL}/api/slots/{row['slot_id']}/release"
+    )
+    if release_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Doctor Service unavailable")
+
+    # 4) cancel the invoice
+    invoice_resp = call_service(
+        "PUT", f"{BILLING_SERVICE_URL}/api/billing/invoices/{appointment_id}/cancel"
+    )
+    if invoice_resp.status_code != 200:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Billing Service unavailable")
+
+    # 5) notification — best effort: if it fails the cancellation still succeeds
+    try:
+        call_service(
+            "POST",
+            f"{NOTIFICATION_SERVICE_URL}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "CANCELLED"},
+        )
+    except ApiError:
+        pass
+
+    # 6) return 200 with the updated appointment
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        updated = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return jsonify(_format_timestamps(updated)), 200
 
 if __name__ == "__main__":
     # FLASK_DEBUG=1 turns on the reloader/debugger during development

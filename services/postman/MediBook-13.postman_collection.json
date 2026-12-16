@@ -2539,12 +2539,249 @@
           ]
         }
       ]
+    },
+    {
+      "name": "9 · PUT /api/appointments/{id}/cancel",
+      "item": [
+        {
+          "name": "200 · Cancel a CONFIRMED appointment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Setup: book a free slot so we have a fresh CONFIRMED appointment to cancel",
+                  "pm.sendRequest({",
+                  "    url: 'http://127.0.0.1:5002/api/doctors/1/slots',",
+                  "    method: 'GET'",
+                  "}, function (slotErr, slotRes) {",
+                  "    if (slotErr || slotRes.code !== 200) { return; }",
+                  "    const slots = slotRes.json();",
+                  "    if (!slots.length) { return; }",
+                  "    const slot = slots[0];",
+                  "    pm.collectionVariables.set('cancel_slot_id', slot.slot_id);",
+                  "    pm.sendRequest({",
+                  "        url: 'http://127.0.0.1:5001/api/appointments/book',",
+                  "        method: 'POST',",
+                  "        header: 'Content-Type:application/json',",
+                  "        body: {",
+                  "            mode: 'raw',",
+                  "            raw: JSON.stringify({",
+                  "                patient_id: 1,",
+                  "                doctor_id: 1,",
+                  "                slot_id: slot.slot_id,",
+                  "                reason: 'cancel test'",
+                  "            })",
+                  "        }",
+                  "    }, function (bookErr, bookRes) {",
+                  "        if (!bookErr && bookRes.code === 201) {",
+                  "            pm.collectionVariables.set('cancel_appointment_id', bookRes.json().appointment_id);",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Appointment is CANCELLED', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql('CANCELLED');",
+                  "    pm.expect(j.appointment_id).to.eql(Number(pm.collectionVariables.get('cancel_appointment_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Pre-request books a free slot (fresh CONFIRMED appointment), then this request cancels it: status -> CANCELLED, slot released, invoice cancelled, CANCELLED notification logged.",
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{cancel_appointment_id}}/cancel",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{cancel_appointment_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 · Appointment not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code is NOT_FOUND', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/99999/cancel",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "99999",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 · Already cancelled",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code is INVALID_STATUS', () => {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('INVALID_STATUS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Run after the 200 request (same appointment is already CANCELLED).",
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{cancel_appointment_id}}/cancel",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{cancel_appointment_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · Slot is AVAILABLE again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Slot is AVAILABLE after cancel', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('AVAILABLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Verifies the cancel released the slot (step 3 of section 6.2).",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5002/api/slots/{{cancel_slot_id}}",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5002",
+              "path": [
+                "api",
+                "slots",
+                "{{cancel_slot_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 · Invoice is CANCELLED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Invoice is CANCELLED', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('CANCELLED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Verifies the cancel cancelled the invoice (step 4 of section 6.2).",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5003/api/billing/invoices/{{cancel_appointment_id}}",
+              "protocol": "http",
+              "host": [
+                "127.0.0.1"
+              ],
+              "port": "5003",
+              "path": [
+                "api",
+                "billing",
+                "invoices",
+                "{{cancel_appointment_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
     {
       "key": "appointment_id",
       "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "cancel_appointment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cancel_slot_id",
+      "value": "",
       "type": "string"
     }
   ]
