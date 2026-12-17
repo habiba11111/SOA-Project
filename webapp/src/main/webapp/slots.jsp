@@ -213,6 +213,10 @@
 
     <div class="footer-links">
         <a href="<%= request.getContextPath() %>/DoctorServlet">&larr; Back to Doctors</a>
+        &nbsp;|&nbsp;
+        <a href="<%= request.getContextPath() %>/MyAppointmentsServlet">My Appointments</a>
+        &nbsp;|&nbsp;
+        <a href="<%= request.getContextPath() %>/DoctorDashboardServlet">Doctor Dashboard</a>
     </div>
 </div>
 

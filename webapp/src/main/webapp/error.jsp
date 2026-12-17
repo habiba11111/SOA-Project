@@ -73,7 +73,9 @@
 
     <div class="links">
         <% if (isLoggedIn) { %>
-            <a href="<%= request.getContextPath() %>/DoctorServlet">Return to Doctors</a>
+            <a href="<%= request.getContextPath() %>/DoctorServlet">Doctors</a>
+            <a href="<%= request.getContextPath() %>/MyAppointmentsServlet">My Appointments</a>
+            <a href="<%= request.getContextPath() %>/DoctorDashboardServlet">Doctor Dashboard</a>
         <% } else { %>
             <a href="<%= request.getContextPath() %>/login.jsp">Back to Login</a>
             <a href="<%= request.getContextPath() %>/register.jsp">Register</a>

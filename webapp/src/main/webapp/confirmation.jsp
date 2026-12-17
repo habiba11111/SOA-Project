@@ -66,6 +66,10 @@
         <div style="font-size: 14px; color: #444;">
             Logged in as <strong><%= ServiceClient.escapeHtml(patientName) %></strong>
             &nbsp;|&nbsp;
+            <a href="<%= request.getContextPath() %>/MyAppointmentsServlet">My Appointments</a>
+            &nbsp;|&nbsp;
+            <a href="<%= request.getContextPath() %>/DoctorDashboardServlet">Doctor Dashboard</a>
+            &nbsp;|&nbsp;
             <a href="<%= request.getContextPath() %>/LoginServlet?action=logout">Logout</a>
         </div>
     </div>

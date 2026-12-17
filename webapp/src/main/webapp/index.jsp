@@ -142,6 +142,10 @@
             Logged in as <strong><%= ServiceClient.escapeHtml(patientName) %></strong>
             (ID: <%= ServiceClient.escapeHtml(String.valueOf(patientId)) %>)
             &nbsp;|&nbsp;
+            <a href="<%= request.getContextPath() %>/MyAppointmentsServlet">My Appointments</a>
+            &nbsp;|&nbsp;
+            <a href="<%= request.getContextPath() %>/DoctorDashboardServlet">Doctor Dashboard</a>
+            &nbsp;|&nbsp;
             <a href="<%= request.getContextPath() %>/LoginServlet?action=logout">Logout</a>
         </div>
     </div>

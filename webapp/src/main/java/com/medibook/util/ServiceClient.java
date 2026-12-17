@@ -64,6 +64,23 @@ public final class ServiceClient {
         return HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
+    public static HttpResponse<String> putJson(String url, JsonObject payload)
+            throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(TIMEOUT)
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .header("Accept", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(GSON.toJson(payload), StandardCharsets.UTF_8))
+                .build();
+        return HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    /** Stores a one-time success message shown by the next JSP. */
+    public static void flashSuccess(HttpServletRequest request, String message) {
+        request.getSession(true).setAttribute("flashSuccess", message);
+    }
+
     /**
      * Checks that a patient is logged in; redirects to login.jsp and returns null otherwise.
      */
