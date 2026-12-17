@@ -14,4 +14,5 @@ DB_CONFIG = {
 
 # other services
 BILLING_URL = "http://127.0.0.1:5003"
+APPOINTMENT_URL = "http://127.0.0.1:5001"
 PORT = 5004 # patient Service port

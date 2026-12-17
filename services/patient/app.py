@@ -3,7 +3,7 @@ import mysql.connector
 import requests
 from werkzeug.security import (generate_password_hash,check_password_hash)
 from mysql.connector import IntegrityError
-from .config import DB_CONFIG, BILLING_URL, PORT
+from .config import DB_CONFIG, BILLING_URL, APPOINTMENT_URL, PORT
 
 app = Flask(__name__)
 
@@ -13,6 +13,10 @@ def get_connection():
 def error_response(code, message, status):
     return jsonify({"error": {"code": code,"message": message}}), status
 
+
+# ----------------------------------
+# Health of service
+# ----------------------------------
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"service": "patient","status": "UP"}), 200
@@ -190,6 +194,56 @@ def update_visits(patient_id):
             return error_response("NOT_FOUND","Patient not found",404)
         connection.commit()
         return jsonify({"message": "Visit count updated successfully"}), 200
+
+    finally:
+        if cursor:
+            cursor.close()
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# ----------------------------------
+# Get Patient Appointments
+# ----------------------------------
+@app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
+def get_patient_appointments(patient_id):
+    connection = None
+    cursor = None
+
+    try:
+        # check if patient exists
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        sql = """
+            SELECT patient_id, name, email, phone,
+                   insurance_plan_code, completed_visits
+            FROM patients
+            WHERE patient_id = %s
+        """
+        cursor.execute(sql, (patient_id,))
+        patient = cursor.fetchone()
+
+        if not patient:
+            return error_response("NOT_FOUND", "Patient not found", 404)
+
+        # get appointments from appointment service
+        try:
+            response = requests.get(f"{APPOINTMENT_URL}/api/appointments", params={"patient_id": patient_id}, timeout=3)
+            if response.status_code != 200:
+                return error_response("SERVICE_UNAVAILABLE", "Appointment Service is unavailable", 503)
+            appointments = response.json()
+
+        except requests.RequestException:
+            return error_response("SERVICE_UNAVAILABLE", "Appointment Service is unavailable", 503)
+        except ValueError:
+            return error_response("SERVICE_UNAVAILABLE", "Invalid response from Appointment Service", 503)
+
+        # return patient information and appointments
+        return jsonify({
+            "patient": patient,
+            "appointments": appointments
+        }), 200
 
     finally:
         if cursor:
