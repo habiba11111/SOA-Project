@@ -1054,9 +1054,13 @@
             "url": {
               "raw": "http://127.0.0.1:5003/health",
               "protocol": "http",
-              "host": ["127.0.0.1"],
+              "host": [
+                "127.0.0.1"
+              ],
               "port": "5003",
-              "path": ["health"]
+              "path": [
+                "health"
+              ]
             }
           },
           "response": []
@@ -1089,9 +1093,16 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/plans/GOLD",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "plans", "GOLD"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "GOLD"
+                  ]
                 }
               },
               "response": []
@@ -1118,9 +1129,16 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/plans/NOPE",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "plans", "NOPE"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "NOPE"
+                  ]
                 }
               },
               "response": []
@@ -1174,9 +1192,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1224,9 +1248,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1269,9 +1299,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1312,9 +1348,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1355,9 +1397,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1398,9 +1446,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1442,9 +1496,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/quote",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "quote"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
                 }
               },
               "response": []
@@ -1499,9 +1559,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
                 }
               },
               "response": []
@@ -1542,9 +1608,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
                 }
               },
               "response": []
@@ -1585,9 +1657,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
                 }
               },
               "response": []
@@ -1629,9 +1707,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
                 }
               },
               "response": []
@@ -1673,9 +1757,15 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
                 }
               },
               "response": []
@@ -1710,9 +1800,16 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices/1",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices", "1"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "1"
+                  ]
                 }
               },
               "response": []
@@ -1739,9 +1836,16 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices/99999",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices", "99999"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "99999"
+                  ]
                 }
               },
               "response": []
@@ -1773,9 +1877,17 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices/1/cancel",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices", "1", "cancel"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "1",
+                    "cancel"
+                  ]
                 }
               },
               "response": []
@@ -1802,9 +1914,17 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices/99999/cancel",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices", "99999", "cancel"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "99999",
+                    "cancel"
+                  ]
                 }
               },
               "response": []
@@ -1832,9 +1952,17 @@
                 "url": {
                   "raw": "http://127.0.0.1:5003/api/billing/invoices/1/cancel",
                   "protocol": "http",
-                  "host": ["127.0.0.1"],
+                  "host": [
+                    "127.0.0.1"
+                  ],
                   "port": "5003",
-                  "path": ["api", "billing", "invoices", "1", "cancel"]
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "1",
+                    "cancel"
+                  ]
                 }
               },
               "response": []
@@ -3370,7 +3498,7 @@
           "response": []
         }
       ]
-    }
+    },
     {
       "name": "11 · Patient Service (5004)",
       "item": [
@@ -4008,6 +4136,288 @@
           ]
         }
       ]
+    },
+    {
+      "name": "12 · Complete appointment",
+      "item": [
+        {
+          "name": "Setup: book a free slot (automatic)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{complete_body}}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "book"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const patientId = parseInt(pm.collectionVariables.get('complete_patient_id') || '1', 10);",
+                  "const doctors = [3, 4, 5, 2, 1];",
+                  "function tryDoctor(i) {",
+                  "  if (i >= doctors.length) { pm.collectionVariables.set('complete_body', JSON.stringify({patient_id: patientId, doctor_id: 0, slot_id: 0, reason: 'no free slot'})); return; }",
+                  "  pm.sendRequest('http://127.0.0.1:5002/api/doctors/' + doctors[i] + '/slots', (err, res) => {",
+                  "    const slots = (!err && res.code === 200) ? res.json() : [];",
+                  "    if (slots.length > 0) {",
+                  "      pm.collectionVariables.set('complete_body', JSON.stringify({patient_id: patientId, doctor_id: doctors[i], slot_id: slots[0].slot_id, reason: 'Complete test'}));",
+                  "    } else { tryDoctor(i + 1); }",
+                  "  });",
+                  "}",
+                  "tryDoctor(0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('complete_appointment_id', pm.response.json().appointment_id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PUT /complete → 200 COMPLETED",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{complete_appointment_id}}/complete",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{complete_appointment_id}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status is COMPLETED and notification SENT', () => { const j = pm.response.json(); pm.expect(j.status).to.eql('COMPLETED'); pm.expect(j.notification).to.eql('SENT'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PUT /complete again → 409 INVALID_STATUS",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{complete_appointment_id}}/complete",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{complete_appointment_id}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error code', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_STATUS'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PUT /complete → 404 appointment not found",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/99999/complete",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "99999",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Setup 2: book another free slot (for the 503 test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{complete_body_2}}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/book",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "book"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const patientId = parseInt(pm.collectionVariables.get('complete_patient_id') || '1', 10);",
+                  "const doctors = [3, 4, 5, 2, 1];",
+                  "function tryDoctor(i) {",
+                  "  if (i >= doctors.length) { pm.collectionVariables.set('complete_body_2', JSON.stringify({patient_id: patientId, doctor_id: 0, slot_id: 0, reason: 'no free slot'})); return; }",
+                  "  pm.sendRequest('http://127.0.0.1:5002/api/doctors/' + doctors[i] + '/slots', (err, res) => {",
+                  "    const slots = (!err && res.code === 200) ? res.json() : [];",
+                  "    if (slots.length > 0) {",
+                  "      pm.collectionVariables.set('complete_body_2', JSON.stringify({patient_id: patientId, doctor_id: doctors[i], slot_id: slots[0].slot_id, reason: '503 test'}));",
+                  "    } else { tryDoctor(i + 1); }",
+                  "  });",
+                  "}",
+                  "tryDoctor(0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('complete_503_appointment_id', pm.response.json().appointment_id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PUT /complete → 503 (stop Patient Service 5004 first, appointment must be CONFIRMED)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5001/api/appointments/{{complete_503_appointment_id}}/complete",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5001",
+              "path": [
+                "api",
+                "appointments",
+                "{{complete_503_appointment_id}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 503', () => pm.response.to.have.status(503));",
+                  "pm.test('error code', () => pm.expect(pm.response.json().error.code).to.eql('SERVICE_UNAVAILABLE'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -4045,6 +4455,26 @@
       "key": "reschedule_blocker_appointment_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "complete_patient_id",
+      "value": "1"
+    },
+    {
+      "key": "complete_body",
+      "value": ""
+    },
+    {
+      "key": "complete_body_2",
+      "value": ""
+    },
+    {
+      "key": "complete_appointment_id",
+      "value": ""
+    },
+    {
+      "key": "complete_503_appointment_id",
+      "value": ""
     }
   ]
 }

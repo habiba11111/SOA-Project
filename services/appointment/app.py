@@ -694,6 +694,105 @@ def reschedule_appointment(appointment_id):
     result["notification"] = notification_status
     return jsonify(result), 200
 
+# PUT /api/appointments/<id>/complete 
+@app.route("/api/appointments/<int:appointment_id>/complete", methods=["PUT"])
+def complete_appointment(appointment_id):
+    # 1) load the appointment: 404 if missing, 409 if it is not CONFIRMED
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    if row["status"] != "CONFIRMED":
+        raise ApiError(
+            409, "INVALID_STATUS", f"Appointment {appointment_id} is not CONFIRMED"
+        )
+
+    # 2) set the status to COMPLETED. The WHERE status='CONFIRMED' makes this
+    #    atomic: a double click can never count the same visit twice.
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "UPDATE appointments SET status = %s "
+            "WHERE appointment_id = %s AND status = %s",
+            ("COMPLETED", appointment_id, "CONFIRMED"),
+        )
+        conn.commit()
+        changed = cursor.rowcount
+    finally:
+        cursor.close()
+        conn.close()
+    if changed == 0:
+        raise ApiError(
+            409, "INVALID_STATUS", f"Appointment {appointment_id} is not CONFIRMED"
+        )
+
+    # 3) add one completed visit to the patient (this is how loyalty is earned).
+    #    If the Patient Service fails, undo step 2 so the visit is not lost.
+    visits_ok = False
+    try:
+        visits_resp = call_service(
+            "PUT", f"{PATIENT_SERVICE_URL}/api/patients/{row['patient_id']}/visits"
+        )
+        visits_ok = visits_resp.status_code == 200
+    except ApiError:
+        pass
+
+    if not visits_ok:
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE appointments SET status = %s "
+                "WHERE appointment_id = %s AND status = %s",
+                ("CONFIRMED", appointment_id, "COMPLETED"),
+            )
+            conn.commit()
+            cursor.close()
+            conn.close()
+        except Exception:
+            pass
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Patient Service unavailable")
+
+    # 4) notification: best effort. If it fails the visit is still completed.
+    notification_status = "FAILED"
+    try:
+        notification_resp = call_service(
+            "POST",
+            f"{NOTIFICATION_SERVICE_URL}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "COMPLETED"},
+        )
+        if notification_resp.status_code == 201:
+            notification_status = "SENT"
+    except ApiError:
+        pass
+
+    # 5) return 200 with the updated appointment
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        updated = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    result = _format_timestamps(updated)
+    result["notification"] = notification_status
+    return jsonify(result), 200
 
 if __name__ == "__main__":
     # FLASK_DEBUG=1 turns on the reloader/debugger during development
