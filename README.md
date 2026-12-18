@@ -17,6 +17,7 @@ MediBook is a Service-Oriented Architecture (SOA) clinic appointment system buil
 | Member 3 | Nada Amin | 20230440 | Billing Service (5003) |
 | Member 4 | Salma Yasser Saied | 20230172 | Appointment Service (5001) |
 | Member 5 | Israa Abdelhaq | 20230053 | Notification Service (5005) + cancel/complete appointment flow support |
+| Member 6 | Jasmine Mohamed | 20230103 | FrontEnd JSP pages + Postman
 | Team | — | — | Phase 3 JSP/Servlet frontend (webapp, port 8080) |
 
 ## Team Configuration (T = 13)
